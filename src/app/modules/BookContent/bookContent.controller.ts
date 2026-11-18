@@ -7,6 +7,7 @@ import {
   bookContentFilterableFields,
   bookContentPaginationFields,
 } from "./BookContent.constants";
+import { booksWithContentsFilterableFields } from "./BookContent.interface";
 
 // Create a Book Content
 const createBookContent = catchAsync(async (req, res) => {
@@ -77,6 +78,25 @@ const getContentsByBookId = catchAsync(async (req, res) => {
   });
 });
 
+// Get all books with their contents (Admin)
+const getAllBooksWithContents = catchAsync(async (req, res) => {
+  const options = queryFilters(
+    req.query,
+    booksWithContentsFilterableFields,
+    bookContentPaginationFields
+  );
+
+  const result = await bookContentServices.getAllBooksWithContents(options);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Books with contents retrieved successfully!",
+    meta: result.meta,
+    data: result.data,
+  });
+});
+
 // Update Book Content
 const updateBookContent = catchAsync(async (req, res) => {
   const { contentId } = req.params;
@@ -125,6 +145,7 @@ export const bookContentControllers = {
   getBookContentById,
   getBookIndexByBookId,
   getContentsByBookId,
+  getAllBooksWithContents,
   updateBookContent,
   deleteBookContent,
   deleteBookContentByAdmin,

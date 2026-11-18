@@ -33,6 +33,7 @@ const createBook = async (bookData: Omit<Book, "slug">) => {
   const result = await prisma.book.create({
     data: { ...bookData, slug: generatedSlug },
     select: {
+      id: true,
       name: true,
       slug: true,
       description: true,

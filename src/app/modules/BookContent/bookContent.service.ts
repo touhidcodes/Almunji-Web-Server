@@ -208,6 +208,115 @@ const getContentsByBookId = async (bookId: string) => {
   };
 };
 
+// Service for getting all books with their contents (Admin)
+const getAllBooksWithContents = async (options: TBookContentQueryFilter) => {
+  const { filters, pagination } = options;
+
+  const { page, limit, skip, sortBy, sortOrder } =
+    paginationHelper.calculatePagination({
+      ...pagination,
+      limit: pagination?.limit ?? "10",
+    });
+
+  const andConditions: Prisma.BookWhereInput[] = [];
+
+  // Exclude deleted books by default
+  const isDeletedQuery = filters?.isDeleted === "true";
+
+  andConditions.push({
+    isDeleted: isDeletedQuery,
+  });
+
+  // Search books by name and slug
+  if (filters?.searchTerm) {
+    andConditions.push({
+      OR: [
+        {
+          name: {
+            contains: filters.searchTerm,
+          },
+        },
+        {
+          slug: {
+            contains: filters.searchTerm,
+          },
+        },
+      ],
+    });
+  }
+
+  const whereConditions: Prisma.BookWhereInput =
+    andConditions.length > 0 ? { AND: andConditions } : {};
+
+  const [books, total] = await prisma.$transaction([
+    prisma.book.findMany({
+      where: whereConditions,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        cover: true,
+
+        // Return category name instead of categoryId
+        category: {
+          select: {
+            name: true,
+          },
+        },
+
+        isFeatured: true,
+        isDeleted: true,
+        createdAt: true,
+        updatedAt: true,
+
+        // Include all active contents for each book
+        contents: {
+          where: {
+            isDeleted: false,
+          },
+          orderBy: {
+            index: "asc",
+          },
+          select: {
+            id: true,
+            section: true,
+            text: true,
+            index: true,
+            isDeleted: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
+      skip,
+      take: limit,
+      orderBy:
+        sortBy && sortOrder
+          ? {
+              [sortBy]: sortOrder,
+            }
+          : {
+              createdAt: "desc",
+            },
+    }),
+
+    prisma.book.count({
+      where: whereConditions,
+    }),
+  ]);
+
+  return {
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+    data: books,
+  };
+};
+
 // Service for update Book Content
 const updateBookContent = async (id: string, data: Partial<BookContent>) => {
   if ("bookId" in data) {
@@ -313,6 +422,7 @@ export const bookContentServices = {
   getBookContentById,
   getBookIndexByBookId,
   getContentsByBookId,
+  getAllBooksWithContents,
   updateBookContent,
   deleteBookContent,
   deleteBookContentByAdmin,

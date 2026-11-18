@@ -21,3 +21,5 @@ export type TBookContentQueryFilter = {
   pagination: TBookContentPagination;
   additional: TDynamicBookContentFilters;
 };
+
+export const booksWithContentsFilterableFields = ["searchTerm", "isDeleted"];

@@ -77,6 +77,122 @@ router.post(
 
 /**
  * @swagger
+ * /book-content/books-with-contents:
+ *   get:
+ *     summary: Get all Books with their Contents (Admin)
+ *     description: Retrieve paginated books along with their content sections. Supports searching and pagination. Requires SUPERADMIN or ADMIN role with READ permission for BOOKCONTENT resource.
+ *     tags: [BookContent]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Number of books per page
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *         description: Field to sort books by
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sorting order
+ *       - in: query
+ *         name: searchTerm
+ *         schema:
+ *           type: string
+ *         description: Search books by name or slug
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved books with their contents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Books with contents retrieved successfully!
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     total:
+ *                       type: integer
+ *                       example: 25
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 3
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       name:
+ *                         type: string
+ *                       slug:
+ *                         type: string
+ *                       description:
+ *                         type: string
+ *                         nullable: true
+ *                       cover:
+ *                         type: string
+ *                       categoryId:
+ *                         type: string
+ *                       isFeatured:
+ *                         type: boolean
+ *                       contents:
+ *                         type: array
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             id:
+ *                               type: string
+ *                             section:
+ *                               type: string
+ *                             index:
+ *                               type: integer
+ *                             text:
+ *                               type: string
+ *       401:
+ *         description: Unauthorized - not authenticated
+ *       403:
+ *         description: Forbidden - insufficient permissions
+ */
+router.get(
+  "/books-with-contents",
+  authAccess({
+    roles: [UserRole.SUPERADMIN, UserRole.ADMIN, UserRole.MODERATOR],
+    resource: Resource.BOOKCONTENT,
+    action: Action.READ,
+  }),
+  bookContentControllers.getAllBooksWithContents
+);
+
+/**
+ * @swagger
  * /book-content/admin/all:
  *   get:
  *     summary: Get all Book Contents by Admins
