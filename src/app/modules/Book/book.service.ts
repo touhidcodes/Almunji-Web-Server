@@ -254,26 +254,72 @@ const getBooksByCategoryId = async (categoryId: string) => {
 
 // Service to update a book
 const updateBook = async (id: string, bookData: Partial<Book>) => {
-  // Block updates to name and slug
-  if ("name" in bookData || "slug" in bookData) {
-    throw new APIError(
-      httpStatus.BAD_REQUEST,
-      "Updating name or slug is not allowed!"
-    );
-  }
-
   const existingBook = await prisma.book.findUnique({
     where: { id },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+    },
   });
 
   if (!existingBook) {
     throw new APIError(httpStatus.NOT_FOUND, "Book not found!");
   }
 
-  // Update the Book
+  const updateData: Prisma.BookUpdateInput = { ...bookData };
+
+  // Regenerate slug only when the name changes
+  if (bookData.name !== undefined) {
+    const newName = bookData.name.trim();
+
+    if (newName !== existingBook.name) {
+      const generatedSlug = slugify(newName, {
+        lower: true,
+        strict: true,
+        trim: true,
+      });
+
+      // Check whether the new name already exists
+      const existingName = await prisma.book.findFirst({
+        where: {
+          name: newName,
+          id: { not: id },
+        },
+        select: { id: true },
+      });
+
+      if (existingName) {
+        throw new APIError(
+          httpStatus.CONFLICT,
+          "A book with this name already exists!"
+        );
+      }
+
+      // Check whether the generated slug already exists
+      const existingSlug = await prisma.book.findFirst({
+        where: {
+          slug: generatedSlug,
+          id: { not: id },
+        },
+        select: { id: true },
+      });
+
+      if (existingSlug) {
+        throw new APIError(
+          httpStatus.CONFLICT,
+          "A book with this generated slug already exists!"
+        );
+      }
+
+      updateData.name = newName;
+      updateData.slug = generatedSlug;
+    }
+  }
+
   const result = await prisma.book.update({
     where: { id },
-    data: bookData,
+    data: updateData,
     select: {
       id: true,
       name: true,

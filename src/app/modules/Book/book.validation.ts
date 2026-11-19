@@ -13,9 +13,9 @@ const createBookSchema = z.object({
 // Schema to update a book
 const updateBookSchema = z.object({
   body: z.object({
-    name: z.string().optional(),
+    name: z.string().trim().min(1, "Book name is required").optional(),
     description: z.string().optional(),
-    cover: z.string().url().optional(),
+    cover: z.string().url("Invalid cover URL").optional(),
     categoryId: z.string().optional(),
     isFeatured: z.boolean().optional(),
   }),
