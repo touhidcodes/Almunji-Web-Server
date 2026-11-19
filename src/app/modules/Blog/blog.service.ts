@@ -183,22 +183,84 @@ const getBlogBySlug = async (slug: string) => {
 
 // Service to update a Blog
 const updateBlog = async (id: string, blogData: Partial<Blog>) => {
-  // Block updates to title and slug
+  // Prevent direct slug updates
   if ("slug" in blogData) {
-    throw new APIError(httpStatus.BAD_REQUEST, "Updating slug is not allowed!");
+    throw new APIError(
+      httpStatus.BAD_REQUEST,
+      "Updating slug directly is not allowed!"
+    );
   }
 
   const existingBlog = await prisma.blog.findUnique({
     where: { id },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+    },
   });
 
   if (!existingBlog) {
     throw new APIError(httpStatus.NOT_FOUND, "Blog not found!");
   }
 
+  const updateData: Prisma.BlogUpdateInput = { ...blogData };
+
+  // Generate a new slug when the title changes
+  if (blogData.title !== undefined) {
+    const newTitle = blogData.title.trim();
+
+    if (!newTitle) {
+      throw new APIError(httpStatus.BAD_REQUEST, "Blog title cannot be empty!");
+    }
+
+    if (newTitle !== existingBlog.title) {
+      const generatedSlug = slugify(newTitle, {
+        lower: true,
+        strict: true,
+        trim: true,
+      });
+
+      // Check title uniqueness
+      const existingTitle = await prisma.blog.findFirst({
+        where: {
+          title: newTitle,
+          id: { not: id },
+        },
+        select: { id: true },
+      });
+
+      if (existingTitle) {
+        throw new APIError(
+          httpStatus.CONFLICT,
+          "A blog with this title already exists!"
+        );
+      }
+
+      // Check slug uniqueness
+      const existingSlug = await prisma.blog.findFirst({
+        where: {
+          slug: generatedSlug,
+          id: { not: id },
+        },
+        select: { id: true },
+      });
+
+      if (existingSlug) {
+        throw new APIError(
+          httpStatus.CONFLICT,
+          "A blog with this generated slug already exists!"
+        );
+      }
+
+      updateData.title = newTitle;
+      updateData.slug = generatedSlug;
+    }
+  }
+
   const result = await prisma.blog.update({
     where: { id },
-    data: blogData,
+    data: updateData,
     select: {
       id: true,
       slug: true,
@@ -210,6 +272,7 @@ const updateBlog = async (id: string, blogData: Partial<Blog>) => {
       isFeatured: true,
     },
   });
+
   return result;
 };
 
