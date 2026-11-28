@@ -5,6 +5,13 @@ import { permissionControllers } from "./permission.controller";
 
 const router = express.Router();
 
+// A signed-in user may read only their own current grants.
+router.get(
+  "/me",
+  authAccess({ roles: [UserRole.ADMIN, UserRole.MODERATOR, UserRole.USER] }),
+  permissionControllers.getMyPermissions
+);
+
 /**
  * @swagger
  * /permission:

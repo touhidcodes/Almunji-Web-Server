@@ -76,6 +76,16 @@ const getUserPermissions = catchAsync(async (req, res) => {
   });
 });
 
+const getMyPermissions = catchAsync(async (req, res) => {
+  const result = await permissionServices.getUserPermissions(req.user.id);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Your permissions retrieved successfully!",
+    data: result,
+  });
+});
+
 // Remove Permission from User
 const removeUserPermission = catchAsync(async (req, res) => {
   const removedBy = req.user.id;
@@ -109,6 +119,7 @@ export const permissionControllers = {
   assignPermissionToUser,
   bulkAssignPermissionsToUser,
   getUserPermissions,
+  getMyPermissions,
   removeUserPermission,
   deletePermission,
 };
