@@ -7,14 +7,19 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-// MariaDB Adapter
+// Parse DATABASE_URL to extract connection parameters
+const url = process.env.DATABASE_URL!;
+const urlObj = new URL(url);
+const isSSL = urlObj.searchParams.get("sslaccept") === "strict";
+
+// MariaDB Adapter for TiDB Cloud
 const adapter = new PrismaMariaDb({
-  host: process.env.DB_HOST!,
-  port: Number(process.env.DB_PORT!),
-  user: process.env.DB_USER!,
-  password: process.env.DB_PASSWORD!,
-  database: process.env.DB_NAME!,
-  connectionLimit: 10,
+  host: urlObj.hostname,
+  port: Number(urlObj.port),
+  user: urlObj.username,
+  password: urlObj.password,
+  database: urlObj.pathname.replace("/", ""),
+  ssl: isSSL ? { rejectUnauthorized: true } : undefined,
 });
 
 // Prisma Base Client
@@ -22,7 +27,6 @@ const prismaBase =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
-
     log: [
       { level: "error", emit: "event" },
       { level: "warn", emit: "event" },

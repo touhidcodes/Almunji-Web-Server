@@ -213,7 +213,7 @@ router.post(
  *         description: Forbidden
  */
 router.get(
-  "/",
+  "/:userId",
   authAccess({
     roles: [UserRole.ADMIN],
     resource: Resource.PERMISSION,
