@@ -15,11 +15,19 @@ const isSSL = urlObj.searchParams.get("sslaccept") === "strict";
 // MariaDB Adapter for TiDB Cloud
 const adapter = new PrismaMariaDb({
   host: urlObj.hostname,
-  port: Number(urlObj.port),
-  user: urlObj.username,
-  password: urlObj.password,
-  database: urlObj.pathname.replace("/", ""),
+  // TiDB Cloud's MySQL endpoint uses 4000 when the URL omits a port.
+  port: urlObj.port ? Number(urlObj.port) : 4000,
+  user: decodeURIComponent(urlObj.username),
+  password: decodeURIComponent(urlObj.password),
+  database: decodeURIComponent(urlObj.pathname.replace(/^\//, "")),
   ssl: isSSL ? { rejectUnauthorized: true } : undefined,
+  // TiDB Cloud and Vercel are both connection-sensitive. Keep one small pool
+  // per warm function instance instead of opening the driver's default 10.
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 1),
+  acquireTimeout: Number(process.env.DB_ACQUIRE_TIMEOUT || 10000),
+  connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT || 10000),
+  idleTimeout: Number(process.env.DB_IDLE_TIMEOUT || 60),
+  initializationTimeout: Number(process.env.DB_INITIALIZATION_TIMEOUT || 10000),
 });
 
 // Prisma Base Client
@@ -117,9 +125,8 @@ const prisma = prismaBase.$extends({
 }) as unknown as PrismaClient;
 
 // GLOBAL SINGLETON
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prismaBase;
-}
+// Reuse the client in warm Vercel instances as well as local development.
+globalForPrisma.prisma = prismaBase;
 
 // PROCESS ERROR HANDLING
 process.on("unhandledRejection", (reason: any) => {
