@@ -72,31 +72,35 @@ const uploadAyahData = catchAsync(
 // Upload surah ayahs controller
 const uploadSurahAyahData = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
-    const { surahId, paraId } = req.params;
-
-    if (!surahId || !paraId) {
-      throw new APIError(httpStatus.BAD_REQUEST, "surahId and paraId are required in route");
-    }
-
     if (!req.file) {
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
 
     const file = req.file as IUploadFile;
-    const surahIdNum = Number(surahId);
-    const paraIdNum = Number(paraId);
-
-    if (isNaN(surahIdNum) || isNaN(paraIdNum)) {
-      throw new APIError(httpStatus.BAD_REQUEST, "Invalid surahId or paraId");
-    }
 
     try {
       const fileContent = fs.readFileSync(file.path, "utf-8");
       const jsonData = JSON.parse(fileContent);
 
+      if (!Array.isArray(jsonData) || jsonData.length === 0) {
+        throw new APIError(httpStatus.BAD_REQUEST, "Invalid JSON format: Expected non-empty array");
+      }
+
+      // Get surahId and paraId from the first entry
+      const firstEntry = jsonData[0];
+      const surahId = String(firstEntry.surahId);
+      const paraId = String(firstEntry.paraId);
+
+      if (!surahId || !paraId) {
+        throw new APIError(
+          httpStatus.BAD_REQUEST,
+          "surahId and paraId are required in the JSON data"
+        );
+      }
+
       const result = await uploadServices.uploadSurahAyahsFromFiles(
-        surahIdNum,
-        paraIdNum,
+        surahId,
+        paraId,
         jsonData
       );
 

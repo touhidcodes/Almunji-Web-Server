@@ -138,26 +138,13 @@ router.post(
 
 /**
  * @swagger
- * /upload/surah/{surahId}/para/{paraId}/ayahs:
+ * /upload/surah/ayahs:
  *   post:
  *     summary: Upload Ayahs for a specific Surah from JSON file
- *     description: Upload ayahs for a specific surah and para from a JSON file. The JSON array should contain objects with number, arabic, transliteration, bangla, english, and isDeleted fields. Requires SUPERADMIN or ADMIN role with CREATE permission for AYAH resource.
+ *     description: Upload ayahs for a specific surah from a JSON file. The JSON array should contain objects with surahId, paraId, number, arabic, transliteration, bangla, english, and isDeleted fields. All entries must have the same surahId and paraId. Requires SUPERADMIN or ADMIN role with CREATE permission for AYAH resource.
  *     tags: [Upload]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: surahId
- *         required: true
- *         schema:
- *           type: integer
- *         description: Surah ID
- *       - in: path
- *         name: paraId
- *         required: true
- *         schema:
- *           type: integer
- *         description: Para ID
  *     requestBody:
  *       required: true
  *       content:
@@ -197,7 +184,7 @@ router.post(
  *                       items:
  *                         type: string
  *       400:
- *         description: Bad request - missing surahId/paraId or no file uploaded
+ *         description: Bad request - missing surahId/paraId in data or no file uploaded
  *       401:
  *         description: Unauthorized - not authenticated
  *       403:
@@ -206,7 +193,7 @@ router.post(
  *         description: Payload too large - file size exceeds limit
  */
 router.post(
-  "/surah/:surahId/para/:paraId/ayahs",
+  "/surah/ayahs",
   authAccess({
     roles: [UserRole.SUPERADMIN, UserRole.ADMIN],
     resource: Resource.AYAH,

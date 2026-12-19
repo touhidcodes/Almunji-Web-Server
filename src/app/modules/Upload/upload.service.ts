@@ -129,8 +129,8 @@ const uploadAyahsFromFiles = async (data: Partial<Ayah>[]) => {
 
 // Service for upload ayahs for a specific surah from json file
 const uploadSurahAyahsFromFiles = async (
-  surahId: number,
-  paraId: number,
+  surahId: string,
+  paraId: string,
   data: Array<{
     number: number;
     arabic: string;
