@@ -69,6 +69,53 @@ const uploadAyahData = catchAsync(
   }
 );
 
+// Upload surah ayahs controller
+const uploadSurahAyahData = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const { surahId, paraId } = req.params;
+
+    if (!surahId || !paraId) {
+      throw new APIError(httpStatus.BAD_REQUEST, "surahId and paraId are required in route");
+    }
+
+    if (!req.file) {
+      throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
+    }
+
+    const file = req.file as IUploadFile;
+    const surahIdNum = Number(surahId);
+    const paraIdNum = Number(paraId);
+
+    if (isNaN(surahIdNum) || isNaN(paraIdNum)) {
+      throw new APIError(httpStatus.BAD_REQUEST, "Invalid surahId or paraId");
+    }
+
+    try {
+      const fileContent = fs.readFileSync(file.path, "utf-8");
+      const jsonData = JSON.parse(fileContent);
+
+      const result = await uploadServices.uploadSurahAyahsFromFiles(
+        surahIdNum,
+        paraIdNum,
+        jsonData
+      );
+
+      sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Surah ayahs JSON uploaded and processed successfully!",
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    } finally {
+      fs.unlink(file.path, (err) => {
+        if (err) console.error("Error deleting temp file:", err);
+      });
+    }
+  }
+);
+
 // Upload ayahs with tafsir controller
 const uploadAyahsWithTafsirData = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -104,4 +151,5 @@ export const uploadController = {
   uploadDictionaryData,
   uploadAyahData,
   uploadAyahsWithTafsirData,
+  uploadSurahAyahData,
 };

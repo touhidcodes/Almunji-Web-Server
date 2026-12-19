@@ -127,6 +127,80 @@ const uploadAyahsFromFiles = async (data: Partial<Ayah>[]) => {
   };
 };
 
+// Service for upload ayahs for a specific surah from json file
+const uploadSurahAyahsFromFiles = async (
+  surahId: number,
+  paraId: number,
+  data: Array<{
+    number: number;
+    arabic: string;
+    transliteration?: string | null;
+    bangla?: string | null;
+    english?: string | null;
+    isDeleted?: boolean;
+  }>
+) => {
+  if (!Array.isArray(data)) {
+    throw new APIError(httpStatus.BAD_REQUEST, "Invalid file format!");
+  }
+
+  const createdAyahs: TCreatedAyah[] = [];
+  const existingAyahs: string[] = [];
+
+  for (const ayahData of data) {
+    const { number, arabic, transliteration = null, bangla = null, english = null } = ayahData;
+
+    if (!number || !arabic) {
+      continue;
+    }
+
+    const exists = await prisma.ayah.findUnique({
+      where: {
+        surahId_paraId_number: {
+          surahId,
+          paraId,
+          number,
+        },
+      },
+    });
+
+    if (exists) {
+      existingAyahs.push(`${surahId}:${paraId}:${number}`);
+      continue;
+    }
+
+    const newAyah = await prisma.ayah.create({
+      data: {
+        surahId,
+        paraId,
+        number,
+        arabic,
+        transliteration,
+        bangla,
+        english,
+        isDeleted: ayahData.isDeleted ?? false,
+      },
+      select: {
+        id: true,
+        surahId: true,
+        paraId: true,
+        number: true,
+        arabic: true,
+        transliteration: true,
+        bangla: true,
+        english: true,
+      },
+    });
+
+    createdAyahs.push(newAyah);
+  }
+
+  return {
+    createdAyahs,
+    existingAyahs,
+  };
+};
+
 // Service for upload ayahs with tafsir from json file
 const uploadAyahsAndTafsirFromFiles = async (
   data: Array<Partial<Ayah> & { tafsir?: Partial<Tafsir> }>
@@ -284,4 +358,5 @@ export const uploadServices = {
   uploadWordsFromFiles,
   uploadAyahsFromFiles,
   uploadAyahsAndTafsirFromFiles,
+  uploadSurahAyahsFromFiles,
 };
