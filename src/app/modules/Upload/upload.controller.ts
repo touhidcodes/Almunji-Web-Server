@@ -1,11 +1,8 @@
-import fs from "fs";
-import { parse } from "csv-parse/sync";
 import { Request, Response, NextFunction } from "express";
 import httpStatus from "http-status";
 import catchAsync from "@/utils/catchAsync";
 import APIError from "@/errors/APIError";
 import sendResponse from "@/utils/sendResponse";
-import { IUploadFile } from "@/interfaces/file";
 import { uploadServices } from "./upload.service";
 
 // Upload dictionary words controller
@@ -14,10 +11,10 @@ const uploadDictionaryData = catchAsync(
     if (!req.file) {
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
-    const file = req.file as IUploadFile;
+    const file = req.file;
 
     try {
-      const fileContent = fs.readFileSync(file.path, "utf-8");
+      const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
       const result = await uploadServices.uploadWordsFromFiles(jsonData);
@@ -30,10 +27,6 @@ const uploadDictionaryData = catchAsync(
       });
     } catch (error) {
       return next(error);
-    } finally {
-      fs.unlink(file.path, (err) => {
-        if (err) console.error("Error deleting temp file:", err);
-      });
     }
   }
 );
@@ -45,10 +38,10 @@ const uploadAyahData = catchAsync(
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
 
-    const file = req.file as IUploadFile;
+    const file = req.file;
 
     try {
-      const fileContent = fs.readFileSync(file.path, "utf-8");
+      const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
       const result = await uploadServices.uploadAyahsFromFiles(jsonData);
@@ -61,10 +54,6 @@ const uploadAyahData = catchAsync(
       });
     } catch (error) {
       return next(error);
-    } finally {
-      fs.unlink(file.path, (err) => {
-        if (err) console.error("Error deleting temp file:", err);
-      });
     }
   }
 );
@@ -76,10 +65,10 @@ const uploadSurahAyahData = catchAsync(
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
 
-    const file = req.file as IUploadFile;
+    const file = req.file;
 
     try {
-      const fileContent = fs.readFileSync(file.path, "utf-8");
+      const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
       if (!Array.isArray(jsonData) || jsonData.length === 0) {
@@ -112,10 +101,6 @@ const uploadSurahAyahData = catchAsync(
       });
     } catch (error) {
       return next(error);
-    } finally {
-      fs.unlink(file.path, (err) => {
-        if (err) console.error("Error deleting temp file:", err);
-      });
     }
   }
 );
@@ -127,10 +112,10 @@ const uploadAyahsWithTafsirData = catchAsync(
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
 
-    const file = req.file as IUploadFile;
+    const file = req.file;
 
     try {
-      const fileContent = fs.readFileSync(file.path, "utf-8");
+      const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
       const result = await uploadServices.uploadAyahsAndTafsirFromFiles(jsonData);
@@ -143,10 +128,6 @@ const uploadAyahsWithTafsirData = catchAsync(
       });
     } catch (error) {
       return next(error);
-    } finally {
-      fs.unlink(file.path, (err) => {
-        if (err) console.error("Error deleting temp file:", err);
-      });
     }
   }
 );

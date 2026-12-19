@@ -107,7 +107,7 @@ router.post(
 
 /**
  * @swagger
- * /para/:
+ * /para/all:
  *   get:
  *     summary: Get all Paras (Public)
  *     description: Retrieve all Paras without authentication. Useful for public-facing applications.
@@ -148,7 +148,7 @@ router.post(
  *       500:
  *         description: Internal server error
  */
-router.get("/", paraControllers.getAllParas);
+router.get("/all", paraControllers.getAllParas);
 
 /**
  * @swagger

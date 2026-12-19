@@ -2,15 +2,8 @@ import httpStatus from "http-status";
 import multer from "multer";
 import APIError from "@/errors/APIError";
 
-// Set up multer storage configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  },
-});
+// Memory storage - files are stored in memory, no disk write
+const memoryStorage = multer.memoryStorage();
 
 // Filter to accept only JSON files
 const jsonFileFilter = (req: any, file: any, cb: any) => {
@@ -46,9 +39,9 @@ const csvFileFilter = (req: any, file: any, cb: any) => {
   }
 };
 
-// Multer instance for JSON uploads (dictionary)
+// Multer instance for JSON uploads (dictionary, ayahs, tafsir)
 const jsonUpload = multer({
-  storage,
+  storage: memoryStorage,
   fileFilter: jsonFileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB
@@ -57,7 +50,7 @@ const jsonUpload = multer({
 
 // Multer instance for CSV uploads (surahs, etc.)
 const csvUpload = multer({
-  storage,
+  storage: memoryStorage,
   fileFilter: csvFileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB
