@@ -32,22 +32,42 @@ const transports: winston.transport[] = [
 ];
 
 if (enableFileLogging) {
-  const logsDirectory = path.join(process.cwd(), "logs");
-  fs.mkdirSync(logsDirectory, { recursive: true });
+  try {
+    const logsDirectory = path.join(process.cwd(), "logs");
+    
+    // Try to create logs folder gracefully
+    if (!fs.existsSync(logsDirectory)) {
+      try {
+        fs.mkdirSync(logsDirectory, { recursive: true });
+      } catch {
+        // Ignore if folder creation fails - logs will still go to console
+      }
+    }
 
-  transports.push(
-    new winston.transports.File({
-      filename: path.join(logsDirectory, "error.log"),
-      level: "error",
-      maxsize: 20 * 1024 * 1024,
-      maxFiles: 2,
-    }),
-  );
+    // Use monthly log files with only error and warn levels
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const logFilename = `app-${year}-${month}.log`;
+    const logPath = path.join(logsDirectory, logFilename);
+
+    // Only log warn and error levels to file
+    transports.push(
+      new winston.transports.File({
+        filename: logPath,
+        level: "warn",
+        maxsize: 50 * 1024 * 1024, // 50MB per file
+        maxFiles: 12, // Keep 12 months of logs
+      }),
+    );
+  } catch {
+    // Ignore all errors - server should not crash if logging fails
+  }
 }
 
-// Logger
+// Logger - only warn and error levels to file
 const logger = winston.createLogger({
-  level: "error",
+  level: "warn",
 
   format: combine(timestamp({ format: "YYYY-MM-DD HH:mm:ss" }), logFormat),
 
