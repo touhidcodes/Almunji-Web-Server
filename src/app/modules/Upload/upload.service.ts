@@ -4,6 +4,17 @@ import APIError from "@/errors/APIError";
 import prisma from "@/utils/prisma";
 import { TCreatedAyah, TCreatedWord } from "./upload.interface";
 
+// Helper to remove null values from object
+const removeNulls = <T extends Record<string, any>>(obj: T): Partial<T> => {
+  const result = {} as Partial<T>;
+  for (const key in obj) {
+    if (obj[key] !== null && obj[key] !== undefined) {
+      result[key] = obj[key];
+    }
+  }
+  return result;
+};
+
 // Service to upload dictionary words from a JSON file
 const uploadWordsFromFiles = async (data: Partial<Dictionary>[]) => {
   if (!Array.isArray(data)) {
@@ -102,9 +113,9 @@ const uploadAyahsFromFiles = async (data: Partial<Ayah>[]) => {
         paraId,
         number,
         arabic,
-        transliteration,
-        bangla,
-        english,
+        transliteration: transliteration ?? undefined,
+        bangla: bangla ?? undefined,
+        english: english ?? undefined,
       },
       select: {
         id: true,
@@ -175,9 +186,9 @@ const uploadSurahAyahsFromFiles = async (
         paraId,
         number,
         arabic,
-        transliteration,
-        bangla,
-        english,
+        transliteration: transliteration ?? undefined,
+        bangla: bangla ?? undefined,
+        english: english ?? undefined,
         isDeleted: ayahData.isDeleted ?? false,
       },
       select: {
@@ -265,18 +276,18 @@ const uploadAyahsAndTafsirFromFiles = async (
             tags,
           } = tafsirData;
 
+          const tafsirDataObj: any = { ayahId: exists.id };
+          if (heading !== null && heading !== undefined) tafsirDataObj.heading = heading;
+          if (summaryBn !== null && summaryBn !== undefined) tafsirDataObj.summaryBn = summaryBn;
+          if (summaryEn !== null && summaryEn !== undefined) tafsirDataObj.summaryEn = summaryEn;
+          if (detailBn !== null && detailBn !== undefined) tafsirDataObj.detailBn = detailBn;
+          if (detailEn !== null && detailEn !== undefined) tafsirDataObj.detailEn = detailEn;
+          if (scholar !== null && scholar !== undefined) tafsirDataObj.scholar = scholar;
+          if (reference !== null && reference !== undefined) tafsirDataObj.reference = reference;
+          if (tags !== null && tags !== undefined) tafsirDataObj.tags = tags;
+
           await prisma.tafsir.create({
-            data: {
-              ayahId: exists.id,
-              heading: heading ?? null,
-              summaryBn: summaryBn ?? null,
-              summaryEn: summaryEn ?? null,
-              detailBn: detailBn ?? null,
-              detailEn: detailEn ?? null,
-              scholar: scholar ?? null,
-              reference: reference ?? null,
-              tags: tags ? JSON.parse(JSON.stringify(tags)) : null,
-            },
+            data: tafsirDataObj,
           });
           createdTafsirs.push({ ayahId: exists.id });
         }
@@ -290,9 +301,9 @@ const uploadAyahsAndTafsirFromFiles = async (
         paraId,
         number,
         arabic,
-        transliteration,
-        bangla,
-        english,
+        transliteration: transliteration ?? undefined,
+        bangla: bangla ?? undefined,
+        english: english ?? undefined,
       },
       select: {
         id: true,
@@ -326,18 +337,18 @@ const uploadAyahsAndTafsirFromFiles = async (
       });
 
       if (!tafsirExists) {
+        const tafsirDataObj: any = { ayahId: newAyah.id };
+        if (heading !== null && heading !== undefined) tafsirDataObj.heading = heading;
+        if (summaryBn !== null && summaryBn !== undefined) tafsirDataObj.summaryBn = summaryBn;
+        if (summaryEn !== null && summaryEn !== undefined) tafsirDataObj.summaryEn = summaryEn;
+        if (detailBn !== null && detailBn !== undefined) tafsirDataObj.detailBn = detailBn;
+        if (detailEn !== null && detailEn !== undefined) tafsirDataObj.detailEn = detailEn;
+        if (scholar !== null && scholar !== undefined) tafsirDataObj.scholar = scholar;
+        if (reference !== null && reference !== undefined) tafsirDataObj.reference = reference;
+        if (tags !== null && tags !== undefined) tafsirDataObj.tags = tags;
+
         await prisma.tafsir.create({
-          data: {
-            ayahId: newAyah.id,
-            heading: heading ?? null,
-            summaryBn: summaryBn ?? null,
-            summaryEn: summaryEn ?? null,
-            detailBn: detailBn ?? null,
-            detailEn: detailEn ?? null,
-            scholar: scholar ?? null,
-            reference: reference ?? null,
-            tags: tags ? JSON.parse(JSON.stringify(tags)) : null,
-          },
+          data: tafsirDataObj,
         });
         createdTafsirs.push({ ayahId: newAyah.id });
       } else {

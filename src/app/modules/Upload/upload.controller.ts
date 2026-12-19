@@ -4,6 +4,7 @@ import catchAsync from "@/utils/catchAsync";
 import APIError from "@/errors/APIError";
 import sendResponse from "@/utils/sendResponse";
 import { uploadServices } from "./upload.service";
+import { uploadValidationSchema } from "./upload.validation";
 
 // Upload dictionary words controller
 const uploadDictionaryData = catchAsync(
@@ -11,13 +12,17 @@ const uploadDictionaryData = catchAsync(
     if (!req.file) {
       throw new APIError(httpStatus.BAD_REQUEST, "No file uploaded");
     }
+
     const file = req.file;
 
     try {
       const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
-      const result = await uploadServices.uploadWordsFromFiles(jsonData);
+      // Validate using Zod
+      const validatedData = uploadValidationSchema.dictionaryWordsUploadSchema.parse(jsonData);
+
+      const result = await uploadServices.uploadWordsFromFiles(validatedData);
 
       sendResponse(res, {
         statusCode: httpStatus.OK,
@@ -26,6 +31,9 @@ const uploadDictionaryData = catchAsync(
         data: result,
       });
     } catch (error) {
+      if (error instanceof Error && "issues" in error) {
+        return next(new APIError(httpStatus.BAD_REQUEST, "Invalid JSON structure"));
+      }
       return next(error);
     }
   }
@@ -44,7 +52,10 @@ const uploadAyahData = catchAsync(
       const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
-      const result = await uploadServices.uploadAyahsFromFiles(jsonData);
+      // Validate using Zod
+      const validatedData = uploadValidationSchema.ayahsUploadSchema.parse(jsonData);
+
+      const result = await uploadServices.uploadAyahsFromFiles(validatedData);
 
       sendResponse(res, {
         statusCode: httpStatus.OK,
@@ -53,6 +64,9 @@ const uploadAyahData = catchAsync(
         data: result,
       });
     } catch (error) {
+      if (error instanceof Error && "issues" in error) {
+        return next(new APIError(httpStatus.BAD_REQUEST, "Invalid JSON structure"));
+      }
       return next(error);
     }
   }
@@ -71,12 +85,15 @@ const uploadSurahAyahData = catchAsync(
       const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
-      if (!Array.isArray(jsonData) || jsonData.length === 0) {
+      // Validate using Zod
+      const validatedData = uploadValidationSchema.surahAyahsUploadSchema.parse(jsonData);
+
+      if (!Array.isArray(validatedData) || validatedData.length === 0) {
         throw new APIError(httpStatus.BAD_REQUEST, "Invalid JSON format: Expected non-empty array");
       }
 
       // Get surahId and paraId from the first entry
-      const firstEntry = jsonData[0];
+      const firstEntry = validatedData[0];
       const surahId = String(firstEntry.surahId);
       const paraId = String(firstEntry.paraId);
 
@@ -90,7 +107,7 @@ const uploadSurahAyahData = catchAsync(
       const result = await uploadServices.uploadSurahAyahsFromFiles(
         surahId,
         paraId,
-        jsonData
+        validatedData
       );
 
       sendResponse(res, {
@@ -100,6 +117,9 @@ const uploadSurahAyahData = catchAsync(
         data: result,
       });
     } catch (error) {
+      if (error instanceof Error && "issues" in error) {
+        return next(new APIError(httpStatus.BAD_REQUEST, "Invalid JSON structure"));
+      }
       return next(error);
     }
   }
@@ -118,7 +138,10 @@ const uploadAyahsWithTafsirData = catchAsync(
       const fileContent = file.buffer.toString("utf-8");
       const jsonData = JSON.parse(fileContent);
 
-      const result = await uploadServices.uploadAyahsAndTafsirFromFiles(jsonData);
+      // Validate using Zod
+      const validatedData = uploadValidationSchema.ayahsAndTafsirUploadSchema.parse(jsonData);
+
+      const result = await uploadServices.uploadAyahsAndTafsirFromFiles(validatedData);
 
       sendResponse(res, {
         statusCode: httpStatus.OK,
@@ -127,6 +150,9 @@ const uploadAyahsWithTafsirData = catchAsync(
         data: result,
       });
     } catch (error) {
+      if (error instanceof Error && "issues" in error) {
+        return next(new APIError(httpStatus.BAD_REQUEST, "Invalid JSON structure"));
+      }
       return next(error);
     }
   }
